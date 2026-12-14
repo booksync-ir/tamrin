@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>بازی هدف‌زنی صورتی | تمرین ۴ فصل هفتم</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      font-family: Tahoma, "Vazirmatn", sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #ffe4ec 0%, #ffc2d4 50%, #ffb3c6 100%);
+      color: #6b1d3a;
+      padding: 16px;
+    }
+
+    .game-wrapper {
+      width: 100%;
+      max-width: 520px;
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(10px);
+      border-radius: 28px;
+      padding: 20px;
+      box-shadow: 0 14px 35px rgba(214, 51, 108, 0.18);
+      border: 2px solid #ffccd5;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .title {
+      font-size: 1.15rem;
+      font-weight: bold;
+      color: #c9184a;
+      margin: 0;
+    }
+
+    .stats {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .badge {
+      background: #fff0f3;
+      border: 1.5px solid #ff8fa3;
+      padding: 6px 14px;
+      border-radius: 50px;
+      font-weight: bold;
+      font-size: 0.95rem;
+      color: #a4133c;
+      transition: transform 0.2s ease, background-color 0.2s ease;
+    }
+
+    .badge.bump {
+      transform: scale(1.18);
+      background: #ffccd5;
+    }
+
+    .reset-btn {
+      background: linear-gradient(135deg, #ff4d6d, #c9184a);
+      color: #fff;
+      border: none;
+      padding: 7px 14px;
+      border-radius: 50px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: bold;
+      box-shadow: 0 4px 12px rgba(201, 24, 74, 0.25);
+      transition: transform 0.15s ease;
+    }
+
+    .reset-btn:active {
+      transform: scale(0.94);
+    }
+
+    .hint {
+      text-align: center;
+      font-size: 0.85rem;
+      color: #800f2f;
+      margin-bottom: 12px;
+    }
+
+    /* میدان بازی */
+    .arena {
+      position: relative;
+      width: 100%;
+      height: 360px;
+      background: radial-gradient(circle at center, #fff5f8 0%, #ffe3ec 100%);
+      border-radius: 22px;
+      border: 2.5px dashed #ff758f;
+      overflow: hidden;
+      cursor: crosshair;
+      touch-action: manipulation;
+    }
+
+    /* دایره هدف */
+    .target {
+      position: absolute;
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #ff8fa3, #ff4d6d 70%, #c9184a 100%);
+      border: 4px solid #ffffff;
+      box-shadow: 0 8px 20px rgba(255, 77, 109, 0.45), inset 0 0 10px rgba(255, 255, 255, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.8rem;
+      cursor: pointer;
+      transform: translate(-50%, -50%) scale(1);
+      transition: top 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
+                  left 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
+                  transform 0.12s ease,
+                  background 0.2s ease;
+    }
+
+    /* حالت هدف ویژه ستاره‌ای */
+    .target.bonus {
+      background: radial-gradient(circle at 30% 30%, #ffe5ec, #ff70a6 65%, #d63384 100%);
+      box-shadow: 0 0 24px rgba(255, 112, 166, 0.85);
+    }
+
+    .target:active {
+      transform: translate(-50%, -50%) scale(0.85);
+    }
+
+    /* انیمیشن موج ضربه (بازخورد دیداری) */
+    .ripple {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 3px solid #ff4d6d;
+      background: rgba(255, 143, 163, 0.35);
+      transform: translate(-50%, -50%) scale(0.5);
+      pointer-events: none;
+      animation: rippleAnim 0.55s ease-out forwards;
+    }
+
+    @keyframes rippleAnim {
+      to {
+        transform: translate(-50%, -50%) scale(3.4);
+        opacity: 0;
+      }
+    }
+
+    /* عدد امتیاز شناور */
+    .floating-score {
+      position: absolute;
+      font-weight: bold;
+      font-size: 1.25rem;
+      color: #c9184a;
+      text-shadow: 0 2px 6px rgba(255, 255, 255, 0.9);
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      animation: floatUp 0.75s ease-out forwards;
+    }
+
+    @keyframes floatUp {
+      0% {
+        opacity: 1;
+        transform: translate(-50%, -20%) scale(0.9);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -130%) scale(1.35);
+      }
+    }
+
+    .feedback-bar {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 0.9rem;
+      font-weight: bold;
+      color: #a4133c;
+      min-height: 24px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="game-wrapper">
+    <div class="header">
+      <h1 class="title">💖 هدف‌زنی صورتی</h1>
+      <div class="stats">
+        <div class="badge" id="scoreBadge">امتیاز: <span id="score">0</span></div>
+        <button class="reset-btn" id="resetBtn">شروع مجدد</button>
+      </div>
+    </div>
+
+    <div class="hint">روی هدف صورتی کلیک یا لمس کن تا امتیاز بگیری! (هدف ستاره‌ای = ۲ امتیاز ✨)</div>
+
+    <div class="arena" id="arena">
+      <div class="target" id="target" role="button" aria-label="هدف امتیازی">💗</div>
+    </div>
+
+    <div class="feedback-bar" id="feedbackText">آماده‌ای؟ روی قلب صورتی بزن! 🌸</div>
+  </div>
+
+  <script>
+    const arena = document.getElementById("arena");
+    const target = document.getElementById("target");
+    const scoreEl = document.getElementById("score");
+    const scoreBadge = document.getElementById("scoreBadge");
+    const feedbackText = document.getElementById("feedbackText");
+    const resetBtn = document.getElementById("resetBtn");
+
+    let score = 0;
+    let isBonus = false;
+
+    const messages = [
+      "عالی بود! 🌸",
+      "دقیق زدی! 💖",
+      "آفرین! ✨",
+      "فوق‌العاده! 🎀",
+      "امتیاز شیرین! 🍓"
+    ];
+
+    function moveTarget() {
+      const padding = 48;
+      const maxX = arena.clientWidth - padding;
+      const maxY = arena.clientHeight - padding;
+
+      const randomX = Math.floor(Math.random() * (maxX - padding)) + padding;
+      const randomY = Math.floor(Math.random() * (maxY - padding)) + padding;
+
+      // هر ۵ امتیاز یک‌بار هدف ویژه ستاره‌ای با ۲ امتیاز ظاهر می‌شود
+      isBonus = (score > 0 && score % 5 === 0);
+      if (isBonus) {
+        target.classList.add("bonus");
+        target.textContent = "🌟";
+      } else {
+        target.classList.remove("bonus");
+        target.textContent = "💗";
+      }
+
+      target.style.left = `${randomX}px`;
+      target.style.top = `${randomY}px`;
+    }
+
+    function createVisualFeedback(x, y, points) {
+      // ۱. موج ضربه (Ripple)
+      const ripple = document.createElement("div");
+      ripple.className = "ripple";
+      ripple.style.left = `${x}px`;
+      ripple.style.top = `${y}px`;
+      arena.appendChild(ripple);
+      ripple.addEventListener("animationend", () => ripple.remove());
+
+      // ۲. عدد امتیاز شناور (+1 یا +2)
+      const floater = document.createElement("div");
+      floater.className = "floating-score";
+      floater.textContent = `+${points}`;
+      floater.style.left = `${x}px`;
+      floater.style.top = `${y}px`;
+      arena.appendChild(floater);
+      floater.addEventListener("animationend", () => floater.remove());
+
+      // ۳. انیمیشن بزرگ شدن باکس امتیاز
+      scoreBadge.classList.remove("bump");
+      void scoreBadge.offsetWidth;
+      scoreBadge.classList.add("bump");
+    }
+
+    // رویداد مشترک برای کلیک ماوس و لمس صفحه
+    target.addEventListener("pointerdown", (e) => {
+      e.stopPropagation();
+
+      const earned = isBonus ? 2 : 1;
+      score += earned;
+      scoreEl.textContent = score;
+
+      const rect = arena.getBoundingClientRect();
+      const clickX = e.clientX - rect.left;
+      const clickY = e.clientY - rect.top;
+
+      createVisualFeedback(clickX, clickY, earned);
+
+      const randomMsg = messages[Math.floor(Math.random() * messages.length)];
+      feedbackText.textContent = isBonus
+        ? `هدف ویژه ستاره‌ای! +۲ امتیاز گرفتی 🌟`
+        : `${randomMsg} (+۱ امتیاز)`;
+
+      moveTarget();
+    });
+
+    resetBtn.addEventListener("click", () => {
+      score = 0;
+      scoreEl.textContent = "0";
+      feedbackText.textContent = "امتیاز صفر شد! دوباره شروع کن 🌸";
+      moveTarget();
+    });
+
+    // جایگذاری اولیه هدف در مرکز
+    window.addEventListener("load", () => {
+      target.style.left = `${arena.clientWidth / 2}px`;
+      target.style.top = `${arena.clientHeight / 2}px`;
+    });
+  </script>
+</body>
+</html>
